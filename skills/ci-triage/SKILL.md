@@ -8,7 +8,7 @@ description: GitHub Actions work waiting on a human across HEROgold repos, such 
 Run the script. It is read-only and takes about 25 seconds:
 
 ```powershell
-pwsh -File ~/.claude/skills/ci-triage/pending-approvals.ps1   # -Owner HEROgold -Days 45 -StuckHours 1
+pwsh -NoProfile -File ~/.claude/skills/ci-triage/pending-approvals.ps1   # -Owner HEROgold -Days 45 -StuckHours 1
 ```
 
 Each line is one repo and branch: kind, age, repo, PR number, summary, URL.
