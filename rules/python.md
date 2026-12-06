@@ -15,7 +15,8 @@ Use the existing CLI tools before editing files by hand. A tool that rewrites th
 
 - If the project lists the tool as a dependency, run it with `uv run <tool>`. That uses the version pinned in `uv.lock`.
 - Otherwise use the global install (`ruff`) or run it without installing (`uvx pyrefly`).
-- Run scripts and tests with `uv run python ...` and `uv run pytest ...`. Don't call `python` or `pip` directly, and don't activate the venv by hand.
+- Run project code and tests with `uv run python ...` and `uv run pytest ...`. Don't call `python` or `pip` directly, and don't activate the venv by hand.
+- Run a standalone script with `uv run <script>.py`, not `uv run python <script>.py`. Only the first form reads the script's inline dependencies. Load the `python-scripts` skill for one-off script files.
 
 ## Dependencies (uv)
 
