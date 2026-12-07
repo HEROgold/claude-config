@@ -49,6 +49,6 @@ The script creates directory junctions, which need no admin rights. It is safe t
 
 ## Adding a language
 
-1. Write `rules/<lang>.md` with a `paths:` list of globs.
-2. Write `skills/<lang>/SKILL.md` with a `description` that names the language and its tools. Its body should tell Claude to read the rule file.
-3. Re-run `install.ps1` to link the new skill.
+1. Write `rules/<lang>.md` with a `paths:` list of globs. Give it a Commands section (dependencies, lint and format, types, tests, where the version is recorded) and an Idioms section that maps the style rules in `coding.md` to the language.
+2. Add the language's extensions to the `paths:` of `rules/coding.md`.
+3. If questions about the language come up before any file is open, write `skills/<lang>/SKILL.md` with a `description` that names the language and its tools. Its body should tell Claude to read the rule file. Re-run `install.ps1` to link it.
