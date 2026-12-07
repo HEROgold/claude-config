@@ -11,7 +11,11 @@ My user-level Claude Code rules and skills. `install.ps1` links them into `~/.cl
 
 Version-specific rules live in `skills/<lang>/versions/<version>.md`, not in `rules/`. Files in `rules/` load for every matching path, but `paths:` can't check the project's language version. The main rule tells Claude which version files to read, so a project on an older version never loads them.
 
-Each language gets a rule and a skill. The rule loads as soon as Claude touches a matching file. The skill covers questions asked before any file is open, and it points back to the rule, so the rule file is the only copy of the content.
+`rules/coding.md` holds the rules every language shares: tooling, order of work, version files and style. A language rule adds only that language's commands and idioms.
+
+Rules hold what always applies when a matching file is touched. Anything needed only for some tasks, such as single-file scripts or design reviews, goes in a skill.
+
+Each language gets a rule. Python also has a skill. The rule loads as soon as Claude touches a matching file. The skill covers questions asked before any file is open, and it points back to the rule, so the rule file is the only copy of the content.
 
 ## Install
 

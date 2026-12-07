@@ -9,7 +9,7 @@ paths:
 
 # Python tooling
 
-Use the existing CLI tools before editing files by hand. A tool that rewrites the file is faster and makes fewer mistakes than a manual edit.
+The language-neutral rules in `~/.claude/rules/claude-config/coding.md` apply. This file names the Python commands that carry them out.
 
 ## Running tools
 
@@ -86,7 +86,7 @@ Use the existing CLI tools before editing files by hand. A tool that rewrites th
 
 ## Version-specific rules
 
-Before writing Python, read `requires-python` in `pyproject.toml` (or `.python-version`) to find the lowest supported version. Then read every file in `~/.claude/skills/python/versions/` whose name is at or below that version. For example, a project on `>=3.15` reads `3.15.md`.
+The lowest supported version is `requires-python` in `pyproject.toml` (or `.python-version`). Version files live in `~/.claude/skills/python/versions/`. For example, a project on `>=3.15` reads `3.15.md`.
 
 ## Order of work
 
