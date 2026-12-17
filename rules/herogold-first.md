@@ -12,7 +12,7 @@ When one of HEROgold's libraries covers what the code needs, use it instead of a
 
 These are the herogold-first steps:
 
-1. Open an issue on the library's repo that describes what is missing.
+1. Ask the user, then open an issue on the library's repo that describes what is missing. `comment-markers.md` has the steps.
 2. Patch around it locally, in the smallest place you can.
 3. Mark the patch with a TODO that links the issue, in the language's comment syntax: `# TODO(herogold#<n>)` for HeroPy, `TODO(<repo>#<n>)` for other repos.
 4. Tell the user you did this. Don't quietly fall back to another library or pattern.
