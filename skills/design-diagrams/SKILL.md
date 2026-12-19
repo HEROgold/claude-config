@@ -1,11 +1,11 @@
 ---
 name: design-diagrams
-description: Design a feature as Mermaid class, sequence and flowchart diagrams in a plan, so the user can review and fix the design before code exists. Use whenever plan mode is active, and when asked to add or build a new feature.
+description: Design a feature as Mermaid class, sequence and flowchart diagrams in a plan, so the user can review and fix the design before code exists. Use when asked to add or build a new feature.
 ---
 
 # Design diagrams
 
-Design problems are cheap to fix in a diagram and expensive to fix in code. This skill turns a feature request into a plan made of diagrams. The user reviews it in plan mode, highlights the parts that are wrong and comments on them, and only an approved design becomes code.
+Design problems are cheap to fix in a diagram and expensive to fix in code. This skill turns a feature request into a plan made of diagrams. The user reviews the rendered diagrams on an HTML page, comments in chat on the parts that are wrong, and only an approved design becomes code.
 
 The diagrams look at one design from three angles:
 
@@ -13,19 +13,13 @@ The diagrams look at one design from three angles:
 - The **sequence diagrams** show how modules call each other in each scenario: what happens. Scenarios are the most important part. They show whether the design works.
 - The **flowcharts** show the branching logic inside a module: how it decides.
 
-## 1. Get into plan mode
-
-Plan mode lets the user highlight any line of the plan and comment on it. If the session is already in plan mode, go on to step 2.
-
-Otherwise, ask the user with `AskUserQuestion` whether you may switch to plan mode to design the feature. On approval, call `EnterPlanMode`. If they decline, write the plan to `~/.claude/plans/<feature-slug>.md`, show it in your reply, and continue.
-
-## 2. Load the design vocabulary and read the code
+## 1. Load the design vocabulary and read the code
 
 Load these skills when they are installed:
 
 - `mattpocock-skills:codebase-design` for the terms module, interface, seam, adapter and depth. The diagrams use these terms.
-- `design-questions` for the review in step 4.
-- `frontend-design` (installed from the plugin as `frontend-design:frontend-design`) for the HTML page in step 5.
+- `design-questions` for the review in step 3.
+- `frontend-design` (installed from the plugin as `frontend-design:frontend-design`) for the HTML page in step 4.
 
 Then read what the design has to fit into: the project's glossary (`GLOSSARY.md`, `CONTEXT.md`), its design records (`docs/adr/`, `DESIGN.md`, `ARCHITECTURE.md`) if it has them, and the code the feature touches. Use the project's names for existing modules.
 
@@ -33,9 +27,9 @@ If the code shows that the request is already partly built, or could mean two di
 
 Done when you can name every existing module the feature touches and every new one it needs, and the request has one reading.
 
-## 3. Write the plan
+## 2. Write the plan
 
-Write the whole plan in one pass, with these sections in this order. Use Mermaid code blocks for every diagram, because the user comments on the plan's text, and a Mermaid line like `Lobby->>Match: start(players)` is something they can highlight.
+Write the whole plan in one pass to `~/.claude/plans/<feature-slug>.md`, with these sections in this order. Use Mermaid code blocks for every diagram. The plan file is the source the HTML page is built from, and a Mermaid line like `Lobby->>Match: start(players)` is something the user can quote in a comment.
 
 ```markdown
 # <Feature name>
@@ -105,7 +99,7 @@ The three diagram types describe one design, so they have to agree:
 
 Done when all four checks pass.
 
-## 4. Review the design
+## 3. Review the design
 
 Run the five `design-questions` (coupling, cohesion, abstraction, encapsulation, separation of concerns) against the diagrams, then the `codebase-design` checks: the deletion test on each new module, and one adapter means a hypothetical seam. Fix what the diagrams can fix. Put the rest under "Open questions", each with the question, the module it concerns and your recommended answer.
 
@@ -113,9 +107,9 @@ Then fill in "Build order": one step per module or interface, ordered so each st
 
 Done when every finding is either fixed or listed as an open question, and every scenario is covered by a step.
 
-## 5. Render the HTML page
+## 4. Render the HTML page
 
-The plan is for commenting. The HTML page is for looking: rendered diagrams, side by side. Write it next to the plan file in `~/.claude/plans/`, with the plan's file name and `.html` in place of `.md`.
+The plan file holds the Mermaid source. The HTML page is what the user reviews: rendered diagrams, side by side. Write it next to the plan file in `~/.claude/plans/`, with the plan's file name and `.html` in place of `.md`.
 
 Copy [assets/page.html](assets/page.html) and fill in the parts in capitals. The template's script gives every diagram what the user needs to read it, so keep the script and the class names it relies on:
 
@@ -130,17 +124,19 @@ Apply `frontend-design` to the styling through the CSS. To match the diagrams to
 
 If the banner shows errors, the same Mermaid is broken in the plan. Fix it in both places.
 
-## 6. Present, revise, repeat
+## 5. Present, revise, repeat
 
-Call `ExitPlanMode` to present the plan. When the user comments on a part:
+Present the design in your reply: link the plan file and the HTML page, list the open questions with your recommended answers, and ask the user to comment on any diagram by its id (`s2`, `f-Lobby`) or by quoting its line. When the user comments on a part:
 
-1. Change that part.
+1. Change that part in the plan file.
 2. Change every other diagram that shows the same module, member or call, so a renamed method is renamed in every sequence diagram too.
-3. Run the consistency checks from step 3 again.
-4. Write the HTML page again and present the plan again.
+3. Run the consistency checks from step 2 again.
+4. Write the HTML page again, reload it in the browser, and present the design again.
+
+The design is approved when the user says so in chat.
 
 When the user asks for alternatives to a module's interface, follow `DESIGN-IT-TWICE.md` from `codebase-design`. Don't run it unless asked, because it spawns several sub-agents.
 
-## 7. After approval
+## 6. After approval
 
 The build order is the implementation brief: build one step at a time, against the interface and scenarios the step names. Then load the `issue-tracker` skill to turn the build order into tracked items and to keep them up to date while the work goes on.

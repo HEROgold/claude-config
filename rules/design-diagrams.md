@@ -1,3 +1,3 @@
 # Design in diagrams before code
 
-When the session is in plan mode, load the `design-diagrams` skill before writing the plan. Load it too when the user asks to add or build a new feature. The skill asks before it switches to plan mode.
+When the user asks to add or build a new feature, load the `design-diagrams` skill before writing any code. The user reviews the design on the HTML page it renders and comments in chat.
