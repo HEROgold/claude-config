@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FEATURE_NAME: design</title>
+<!--
+  Template for the design-diagrams skill.
+  Fill in the parts in CAPITALS. Every diagram is a <figure id="..."> with an <h3> and a <pre class="mermaid">.
+  The script below builds the diagram index in the sidebar, the zoom controls and the jump-and-highlight.
+  Restyle freely through the CSS variables and rules (frontend-design), but keep the class names
+  (figure, pre.mermaid, .grid, .legend, a.jump, nav .sections, nav .diagram-index) and the script.
+-->
+<style>
+  :root {
+    --paper: #eef2f6;
+    --panel: #ffffff;
+    --ink: #1d2b4f;
+    --muted: #55617d;
+    --rule: #c9d3e0;
+    --accent: #2f5fd0;
+    --new: #2f7d3c;
+    --new-bg: #e3f1e6;
+    --changed: #b7791f;
+    --changed-bg: #fdf0d5;
+    --same: #9370db;
+    --same-bg: #ececff;
+    --diagram-height: 26rem;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 1.5rem; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  body {
+    margin: 0; color: var(--ink); background: var(--paper);
+    font: 1rem/1.6 system-ui, "Segoe UI", sans-serif;
+    display: grid; grid-template-columns: 16rem 1fr; min-height: 100vh;
+  }
+  h1, h2, h3 { line-height: 1.2; }
+  h1 { font-size: 2.4rem; margin: 0 0 .5rem; }
+  h2 { font-size: 1.6rem; margin: 0 0 1rem; }
+  h3 { font-size: 1.05rem; margin: 0 0 .5rem; }
+  p, li { max-width: 72ch; }
+  code { font-family: "Cascadia Mono", Consolas, monospace; font-size: .9em; background: var(--paper); padding: .05em .3em; border-radius: 3px; }
+  a:focus-visible, button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+  /* Sidebar: section links, then an index of every diagram. */
+  nav {
+    position: sticky; top: 0; align-self: start; height: 100vh; overflow-y: auto;
+    padding: 2rem 1rem 2rem 1.25rem; border-right: 1px solid var(--rule); font-size: .95rem;
+  }
+  nav .feature { font-weight: 700; margin: 0 0 1.25rem; }
+  nav a { display: block; padding: .25rem .5rem; color: var(--ink); text-decoration: none; border-radius: 4px; }
+  nav a:hover, nav a.current { background: var(--panel); }
+  nav .diagram-index { margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--rule); }
+  nav .diagram-index p { margin: .75rem 0 .25rem; font-size: .8rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+  nav .diagram-index a { font-size: .88rem; color: var(--muted); }
+
+  main { padding: 2.5rem 2.5rem 5rem; max-width: 96rem; min-width: 0; }
+  header.intro p { color: var(--muted); margin: 0 0 2rem; }
+  section { background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: 1.75rem 2rem; margin-bottom: 2rem; }
+
+  /* Diagrams. Sequence diagrams and flowcharts sit in a grid, several per row. */
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(32rem, 1fr)); gap: 2rem; }
+  figure { margin: 0 0 1.5rem; min-width: 0; border-radius: 6px; transition: box-shadow .3s; }
+  figure.flash { box-shadow: 0 0 0 4px var(--accent); }
+  figure.wide { --diagram-height: 34rem; }
+  /* The same font as themeVariables.fontFamily, so labels render at the size Mermaid measured. */
+  pre.mermaid { margin: 0; border: 1px solid var(--rule); border-radius: 4px; background: #fff; padding: 0; overflow: hidden; font-family: system-ui, "Segoe UI", sans-serif; white-space: normal; }
+  pre.mermaid:not([data-processed]) { padding: 1rem; white-space: pre-wrap; color: var(--muted); }
+
+  .viewport { position: relative; height: var(--diagram-height); overflow: hidden; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+  .viewport.dragging { cursor: grabbing; }
+  .viewport svg { position: absolute; top: 0; left: 0; transform-origin: 0 0; max-width: none !important; }
+  .viewport svg foreignObject { overflow: visible; }
+  .tools { position: absolute; top: .4rem; right: .4rem; display: flex; gap: .25rem; z-index: 2; }
+  .tools button {
+    font: 600 .85rem/1 system-ui, sans-serif; min-width: 2rem; height: 2rem; padding: 0 .5rem;
+    border: 1px solid var(--rule); border-radius: 4px; background: var(--panel); color: var(--ink); cursor: pointer;
+  }
+  .tools button:hover { border-color: var(--accent); }
+
+  /* Full-window view of one diagram. */
+  figure.expanded { position: fixed; inset: 1rem; z-index: 20; background: var(--panel); padding: 1rem; margin: 0; box-shadow: 0 0 0 100vmax rgba(15, 23, 42, .55); display: flex; flex-direction: column; }
+  figure.expanded pre.mermaid { flex: 1; display: flex; }
+  figure.expanded .viewport { height: auto; flex: 1; }
+
+  /* Legend: directly under the diagram it explains. */
+  .legend { display: flex; gap: 1.5rem; flex-wrap: wrap; margin: .6rem 0 0; padding: 0; list-style: none; color: var(--muted); font-size: .9rem; }
+  .legend li::before { content: ""; display: inline-block; width: .9rem; height: .9rem; margin-right: .4rem; vertical-align: -.1rem; border: 2px solid; border-radius: 2px; }
+  .legend .is-new::before { background: var(--new-bg); border-color: var(--new); }
+  .legend .is-changed::before { background: var(--changed-bg); border-color: var(--changed); }
+  .legend .is-same::before { background: var(--same-bg); border-color: var(--same); }
+
+  a.jump { font-size: .85rem; color: var(--accent); white-space: nowrap; margin-left: .4rem; }
+  ol.items li { margin-bottom: .6rem; }
+
+  #mermaid-errors { position: fixed; top: 0; left: 0; right: 0; z-index: 30; background: #b00020; color: #fff; padding: .75rem 1rem; font: 14px/1.4 monospace; white-space: pre-wrap; }
+
+  @media (max-width: 60rem) {
+    body { grid-template-columns: 1fr; }
+    nav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--rule); }
+    main { padding: 1.5rem 1rem 3rem; }
+    section { padding: 1.25rem 1rem; }
+    .grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div id="mermaid-errors" hidden></div>
+<nav aria-label="Contents">
+  <p class="feature">FEATURE_NAME</p>
+  <div class="sections">
+    <a href="#summary">Summary</a>
+    <a href="#modules">Modules</a>
+    <a href="#scenarios">Scenarios</a>
+    <a href="#interactions">Interactions</a>
+    <a href="#logic">Logic</a>
+    <a href="#open-questions">Open questions</a>
+    <a href="#build-order">Build order</a>
+  </div>
+  <div class="diagram-index" aria-label="Diagrams"><!-- built by the script --></div>
+</nav>
+<main>
+  <header class="intro">
+    <h1>FEATURE_NAME</h1>
+    <p>Design for review. The plan file holds the same diagrams as text to comment on.</p>
+  </header>
+
+  <section id="summary"><h2>Summary</h2>
+    <p>SUMMARY</p>
+  </section>
+
+  <section id="modules"><h2>Modules</h2>
+    <figure id="class-diagram" class="wide">
+      <h3>Class diagram</h3>
+<pre class="mermaid">
+classDiagram
+  %% class diagram from the plan, unchanged and HTML-escaped
+</pre>
+      <!-- Legend: one item per style the diagram uses. -->
+      <ul class="legend">
+        <li class="is-new">New module</li>
+        <li class="is-changed">Interface or behaviour changes</li>
+        <li class="is-same">Exists, unchanged, only the members used</li>
+      </ul>
+    </figure>
+  </section>
+
+  <section id="scenarios"><h2>Scenarios</h2>
+    <!-- One item per scenario. The jump link scrolls to its diagram and highlights it. -->
+    <ol class="items">
+      <li><strong>SCENARIO NAME.</strong> TRIGGER and OUTCOME. <a class="jump" href="#s1">diagram</a></li>
+    </ol>
+  </section>
+
+  <section id="interactions"><h2>Interactions</h2>
+    <div class="grid">
+      <!-- One figure per scenario, id s1, s2, ... -->
+      <figure id="s1">
+        <h3>1. SCENARIO NAME</h3>
+<pre class="mermaid">
+sequenceDiagram
+  %% unchanged from the plan
+</pre>
+      </figure>
+    </div>
+  </section>
+
+  <section id="logic"><h2>Logic</h2>
+    <div class="grid">
+      <!-- One figure per module with branching logic, id f-<module>. Add a legend under it if it uses styles. -->
+      <figure id="f-MODULE">
+        <h3>MODULE: WHAT IT DECIDES</h3>
+<pre class="mermaid">
+flowchart TD
+  %% unchanged from the plan
+</pre>
+      </figure>
+    </div>
+  </section>
+
+  <section id="open-questions"><h2>Open questions</h2>
+    <ol class="items"><li>QUESTION, the module it concerns, and the recommended answer.</li></ol>
+  </section>
+
+  <section id="build-order"><h2>Build order</h2>
+    <ol class="items"><li>STEP: module, interface, scenarios it makes pass. <a class="jump" href="#s1">diagram</a></li></ol>
+  </section>
+</main>
+<script type="module">
+  import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+
+  // Change only themeVariables to match the page's palette.
+  mermaid.initialize({
+    startOnLoad: false,
+    securityLevel: "strict",
+    theme: "base",
+    themeVariables: { primaryColor: "#eef2ff", primaryBorderColor: "#4f46e5", lineColor: "#334155", fontFamily: "system-ui, sans-serif" },
+  });
+
+  const blocks = [...document.querySelectorAll("pre.mermaid")];
+
+  // Report every diagram that fails to parse, so a broken one can't hide.
+  const errors = [];
+  for (const block of blocks) {
+    const label = block.closest("figure")?.querySelector("h3")?.textContent ?? "diagram";
+    try { await mermaid.parse(block.textContent); }
+    catch (e) { errors.push(`${label}: ${String(e.message ?? e).split("\n")[0]}`); }
+  }
+  await mermaid.run({ nodes: blocks, suppressErrors: true });
+  if (errors.length) {
+    const banner = document.getElementById("mermaid-errors");
+    banner.textContent = `${errors.length} diagram(s) failed to render:\n` + errors.join("\n");
+    banner.hidden = false;
+  }
+
+  // Zoom and pan: buttons, Ctrl + scroll, drag. Expand opens one diagram in the full window,
+  // where plain scrolling zooms. Escape closes it.
+  const MIN = 0.1, MAX = 8;
+  for (const block of blocks) {
+    const svg = block.querySelector("svg");
+    if (!svg) continue;
+    const figure = block.closest("figure");
+    // Size the drawing from what was actually drawn, with a margin, so notes at the edge aren't clipped.
+    svg.removeAttribute("style");
+    const pad = 16, drawn = svg.getBBox(), box = svg.viewBox.baseVal;
+    const left = Math.min(drawn.x, box?.x ?? drawn.x) - pad, top = Math.min(drawn.y, box?.y ?? drawn.y) - pad;
+    const right = Math.max(drawn.x + drawn.width, (box?.x ?? 0) + (box?.width ?? 0)) + pad;
+    const bottom = Math.max(drawn.y + drawn.height, (box?.y ?? 0) + (box?.height ?? 0)) + pad;
+    const w = right - left, h = bottom - top;
+    svg.setAttribute("viewBox", `${left} ${top} ${w} ${h}`);
+    svg.setAttribute("width", w);
+    svg.setAttribute("height", h);
+
+    const viewport = document.createElement("div");
+    viewport.className = "viewport";
+    svg.replaceWith(viewport);
+    viewport.append(svg);
+
+    const tools = document.createElement("div");
+    tools.className = "tools";
+    const button = (text, title, fn) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.textContent = text; b.title = title; b.setAttribute("aria-label", title);
+      b.addEventListener("click", fn); tools.append(b); return b;
+    };
+    viewport.append(tools);
+
+    let s = 1, x = 0, y = 0;
+    const apply = () => { svg.style.transform = `translate(${x}px, ${y}px) scale(${s})`; };
+    const fit = () => {
+      const vw = viewport.clientWidth, vh = viewport.clientHeight;
+      s = Math.min(vw / w, vh / h, figure?.classList.contains("expanded") ? MAX : 1.5);
+      x = (vw - w * s) / 2; y = Math.max((vh - h * s) / 2, 0);
+      apply();
+    };
+    const zoomAt = (factor, cx, cy) => {
+      const next = Math.min(MAX, Math.max(MIN, s * factor));
+      x = cx - (cx - x) * (next / s); y = cy - (cy - y) * (next / s); s = next;
+      apply();
+    };
+    const center = () => [viewport.clientWidth / 2, viewport.clientHeight / 2];
+
+    button("+", "Zoom in", () => zoomAt(1.25, ...center()));
+    button("−", "Zoom out", () => zoomAt(0.8, ...center()));
+    button("Fit", "Fit to box", fit);
+    const expand = button("⤢", "Full window", () => {
+      const on = figure.classList.toggle("expanded");
+      expand.textContent = on ? "✕" : "⤢";
+      expand.title = on ? "Close full window" : "Full window";
+      requestAnimationFrame(fit);
+    });
+
+    viewport.addEventListener("wheel", (e) => {
+      if (!e.ctrlKey && !figure?.classList.contains("expanded")) return;
+      e.preventDefault();
+      const r = viewport.getBoundingClientRect();
+      zoomAt(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX - r.left, e.clientY - r.top);
+    }, { passive: false });
+
+    let drag = null;
+    viewport.addEventListener("pointerdown", (e) => {
+      if (e.target.closest(".tools")) return;
+      e.preventDefault();
+      drag = { px: e.clientX, py: e.clientY, x, y };
+      viewport.setPointerCapture(e.pointerId);
+      viewport.classList.add("dragging");
+    });
+    viewport.addEventListener("pointermove", (e) => {
+      if (!drag) return;
+      x = drag.x + e.clientX - drag.px; y = drag.y + e.clientY - drag.py;
+      apply();
+    });
+    const stop = () => { drag = null; viewport.classList.remove("dragging"); };
+    viewport.addEventListener("pointerup", stop);
+    viewport.addEventListener("pointercancel", stop);
+    viewport.addEventListener("dblclick", fit);
+
+    new ResizeObserver(fit).observe(viewport);
+  }
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    document.querySelectorAll("figure.expanded .tools button:last-child").forEach((b) => b.click());
+  });
+
+  // Diagram index in the sidebar, grouped by section.
+  const index = document.querySelector("nav .diagram-index");
+  for (const section of document.querySelectorAll("main section")) {
+    const figures = section.querySelectorAll("figure[id]");
+    if (!figures.length) continue;
+    const title = document.createElement("p");
+    title.textContent = section.querySelector("h2")?.textContent ?? section.id;
+    index.append(title);
+    for (const figure of figures) {
+      const a = document.createElement("a");
+      a.href = `#${figure.id}`;
+      a.textContent = figure.querySelector("h3")?.textContent ?? figure.id;
+      index.append(a);
+    }
+  }
+
+  // Any link to a diagram scrolls to it and highlights it.
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest('a[href^="#"]');
+    const target = a && document.getElementById(a.getAttribute("href").slice(1));
+    if (!target || target.tagName !== "FIGURE") return;
+    e.preventDefault();
+    history.replaceState(null, "", a.getAttribute("href"));
+    target.scrollIntoView({ block: "center" });
+    target.classList.remove("flash");
+    void target.offsetWidth;
+    target.classList.add("flash");
+    setTimeout(() => target.classList.remove("flash"), 1600);
+  });
+
+  // Mark the section in view in the sidebar.
+  const links = new Map([...document.querySelectorAll("nav .sections a")].map((a) => [a.getAttribute("href").slice(1), a]));
+  const observer = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      links.forEach((a) => a.classList.remove("current"));
+      links.get(entry.target.id)?.classList.add("current");
+    }
+  }, { rootMargin: "-40% 0px -55% 0px" });
+  document.querySelectorAll("main section[id]").forEach((s) => observer.observe(s));
+</script>
+</body>
+</html>
