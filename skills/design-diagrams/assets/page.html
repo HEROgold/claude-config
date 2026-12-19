@@ -200,6 +200,12 @@ flowchart TD
 
   const blocks = [...document.querySelectorAll("pre.mermaid")];
 
+  // Mermaid shows "\n" in a note as literal text but sizes the note as if it broke the line.
+  // Turn it into <br> so the text and the box agree.
+  for (const block of blocks) {
+    block.textContent = block.textContent.replace(/^(\s*note\b.*)$/gim, (line) => line.replaceAll("\\n", "<br>"));
+  }
+
   // Report every diagram that fails to parse, so a broken one can't hide.
   const errors = [];
   for (const block of blocks) {
